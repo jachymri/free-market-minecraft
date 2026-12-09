@@ -1,0 +1,1 @@
+$give @s minecraft:repeating_command_block[minecraft:custom_data={money:"loft"},minecraft:item_model="minecraft:copper_nugget",minecraft:item_name={"text":"Loft","color":"#e08a55"},minecraft:lore=[{"text":"Named after Liberty Loft.","color":"#b0643a","italic":true},{"text":"1 LL (smallest)","color":"gray","italic":false}],minecraft:enchantment_glint_override=true] $(c)

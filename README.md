@@ -1,0 +1,62 @@
+# Liberty Loft Minecraft server
+
+Everything that makes the Liberty Loft server different from plain Paper: the
+coin economy, the plugin, and the server config. Published so every player can
+see exactly what runs on the server and what it does.
+
+## What's here
+
+| Folder | What it is |
+|---|---|
+| `coin-economy/` | Datapack: La Peace / Crown / Loft money, bank, `/pay`, `/withdraw`, `/deposit`, `/exchange`, `/leaderboard` |
+| `coin-commands/` | Paper plugin (Java): short command aliases, optional server password, accounts tied to UUIDs, trade chests |
+| `server/` | Server config: `compose.yaml`, `server.properties`, Paper/Spigot/Bukkit config, logo |
+
+## Money
+
+`1L La Peace = 64C Crown`, `1C Crown = 64LL Loft`. Coins are physical items you
+can split at a crafting table. Bank balances are kept in LL. A fixed amount is
+minted in total; new players get a starting reward from what is left.
+
+## Plugins on the server
+
+| Plugin | Why |
+|---|---|
+| CoinCommands (this repo) | economy commands, password gate, trade chests |
+| [FreedomChat](https://modrinth.com/plugin/freedomchat) 1.7.10 | chat can't be reported to Microsoft |
+| [spark](https://spark.lucko.me/) | lag profiling, uploads only when an admin runs a profile |
+
+## Notable settings
+
+| Setting | Value | Meaning |
+|---|---|---|
+| `enforce-secure-profile` | `false` | unsigned chat, together with FreedomChat: no chat reports to Microsoft |
+| bStats | off | no plugin usage stats are sent anywhere |
+| `allow-piston-duplication` | `true` | TNT, carpet and rail dupers work |
+| `allow-unsafe-end-portal-teleportation` | `false` | sand/gravel end-portal dupers don't work |
+| `online-mode` | `true` | logins are checked with Microsoft, so nobody can join under someone else's name |
+
+### Trade chests (not live yet)
+
+A chest anyone can craft and turn into a shop with villager-style trades. The
+plugin logs trades and offer snapshots to `plugins/CoinCommands/market/events.jsonl`
+so supply and demand can be studied. This is **not enabled on the live server**;
+it will only go live if players agree.
+
+## Running it
+
+```sh
+cd coin-commands && mvn package            # build the plugin (Java 25)
+cd server && docker compose up -d           # itzg/minecraft-server, Paper 26.3
+```
+
+Copy `coin-commands/target/coin-commands-*.jar` and the FreedomChat jar into the
+server's `plugins/` folder. The datapack is mounted from `coin-economy/` via
+`DATAPACKS`. Secrets (RCON password, playit key, server password) are not in this
+repo; set them in `.env` / the plugin config.
+
+## Changes
+
+Server changes are made here first and announced in Discord. Anything that changes
+the rules, the economy, or what is recorded about players is asked about before it
+goes live.

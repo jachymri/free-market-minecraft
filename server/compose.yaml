@@ -1,0 +1,53 @@
+name: minecraft
+
+services:
+  mc:
+    image: itzg/minecraft-server:2026.11.1-java25
+    init: true
+    restart: unless-stopped
+    mem_limit: 9g
+    cpus: 3
+    cpu_shares: 4096
+    oom_score_adj: -500
+    tty: true
+    stdin_open: true
+    environment:
+      EULA: "TRUE"
+      TYPE: PAPER
+      VERSION: "26.3"
+      MEMORY: 8G
+      MODE: survival
+      DIFFICULTY: normal
+      ONLINE_MODE: "TRUE"
+      # Unsigned chat so messages cannot be reported to Microsoft (with FreedomChat).
+      ENFORCE_SECURE_PROFILE: "FALSE"
+      ENABLE_WHITELIST: "FALSE"
+      ENFORCE_WHITELIST: "FALSE"
+      MOTD: "§6§lLiberty Loft Server§r\n§7Order from below, not from above."
+      TZ: Europe/Prague
+      DATAPACKS: /datapacks/coin-economy
+      ICON: /extras/logo.png
+      OVERRIDE_ICON: "TRUE"
+    volumes:
+      # Docker data root is on the T7 SSD, so the world lives there.
+      - minecraft_data:/data
+      - ../coin-economy:/datapacks/coin-economy:ro
+      - ./logo.png:/extras/logo.png:ro
+    ports:
+      - "<tailscale-ip>:25565:25565"
+      - "127.0.0.1:25565:25565"
+
+  # Public access via playit.gg tunnel (outbound only, no router change).
+  # Starts only with: docker compose --profile public up -d
+  playit:
+    image: ghcr.io/playit-cloud/playit-agent:1.0.8
+    profiles: ["public"]
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 128m
+    cpus: 0.5
+    environment:
+      SECRET_KEY: ${PLAYIT_SECRET_KEY}
+
+volumes:
+  minecraft_data:

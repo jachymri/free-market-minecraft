@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Coin economy: capped geometric issuance, bank accounts, banknotes/coins/bits",
+    "min_format": 121,
+    "max_format": 121
+  }
+}

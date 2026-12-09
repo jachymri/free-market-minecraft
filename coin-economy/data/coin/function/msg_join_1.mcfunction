@@ -1,0 +1,1 @@
+$tellraw @a [{"text":"[Bank] ","color":"#f2c94c"},{"selector":"@s"},{"text":" opened account #","color":"gray"},{"score":{"name":"@s","objective":"coin.id"},"color":"gray"},{"text":" and received ","color":"gray"},$(a),{"text":".","color":"gray"}]

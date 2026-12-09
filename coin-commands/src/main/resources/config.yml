@@ -1,0 +1,9 @@
+# Shared server password. Empty = no password gate.
+server-password: ""
+# Seconds a new player has to type it before being kicked.
+login-timeout-seconds: 60
+market:
+  # Let owners trade with their own shop (testing only).
+  allow-self-trade: false
+  # Minutes between offer/stock snapshots in market/events.jsonl.
+  snapshot-minutes: 10
