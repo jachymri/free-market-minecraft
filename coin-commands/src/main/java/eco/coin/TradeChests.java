@@ -221,7 +221,8 @@ final class TradeChests implements Listener {
     }
 
     private static String shopJson(Shop s) {
-        return "\"shop\":" + js(s.id) + ",\"owner\":" + js(s.ownerName) + ",\"owner_uuid\":" + js(s.owner.toString())
+        // No owner or customer names/UUIDs in the log: only the shop id and where it is (never shown on the dashboard).
+        return "\"shop\":" + js(s.id)
                 + ",\"world\":" + js(s.world) + ",\"x\":" + s.x + ",\"y\":" + s.y + ",\"z\":" + s.z;
     }
 
@@ -445,8 +446,7 @@ final class TradeChests implements Listener {
             return;
         }
         apply(inv, offer);
-        log("trade", shopJson(s) + ",\"customer\":" + js(p.getName()) + ",\"customer_uuid\":" + js(p.getUniqueId().toString())
-                + ",\"offer\":" + offerJson(offer));
+        log("trade", shopJson(s) + ",\"offer\":" + offerJson(offer));
     }
 
     private void endSession(UUID who) {
