@@ -1,0 +1,5 @@
+name: FarmStats
+version: 1.0.0
+main: eco.farm.FarmStats
+api-version: '26.3'
+description: Counts server-wide automatic farm output (no player data) for the stats dashboard.

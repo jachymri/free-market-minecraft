@@ -10,6 +10,7 @@ see exactly what runs on the server and what it does.
 |---|---|
 | `coin-economy/` | Datapack: La Peace / Crown / Loft money, bank, `/pay`, `/withdraw`, `/deposit`, `/exchange`, `/leaderboard` |
 | `coin-commands/` | Paper plugin (Java): short command aliases, optional server password, accounts tied to UUIDs, trade chests |
+| `farm-stats/` | Paper plugin (Java): counts what automatic farms produce, server-wide totals only (no player data) |
 | `server/` | Server config: `compose.yaml`, `server.properties`, Paper/Spigot/Bukkit config, logo |
 
 ## Money
@@ -23,6 +24,7 @@ minted in total; new players get a starting reward from what is left.
 | Plugin | Why |
 |---|---|
 | CoinCommands (this repo) | economy commands, password gate, trade chests |
+| FarmStats (this repo) | farm output totals for the stats page: items collected by hoppers, mobs killed without a player, crafter and furnace output. Only totals per item/mob type, saved to `plugins/FarmStats/totals.json` |
 | [FreedomChat](https://modrinth.com/plugin/freedomchat) 1.7.10 | chat can't be reported to Microsoft |
 | [spark](https://spark.lucko.me/) | lag profiling, uploads only when an admin runs a profile |
 
@@ -47,10 +49,11 @@ it will only go live if players agree.
 
 ```sh
 cd coin-commands && mvn package            # build the plugin (Java 25)
+cd farm-stats && mvn package               # build the farm counter
 cd server && docker compose up -d           # itzg/minecraft-server, Paper 26.3
 ```
 
-Copy `coin-commands/target/coin-commands-*.jar` and the FreedomChat jar into the
+Copy `coin-commands/target/coin-commands-*.jar`, `farm-stats/target/farm-stats.jar` and the FreedomChat jar into the
 server's `plugins/` folder. The datapack is mounted from `coin-economy/` via
 `DATAPACKS`. Secrets (RCON password, playit key, server password) are not in this
 repo; set them in `.env` / the plugin config.
