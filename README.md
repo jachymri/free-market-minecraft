@@ -38,12 +38,14 @@ minted in total; new players get a starting reward from what is left.
 | `allow-unsafe-end-portal-teleportation` | `false` | sand/gravel end-portal dupers don't work |
 | `online-mode` | `true` | logins are checked with Microsoft, so nobody can join under someone else's name |
 
-### Trade chests (not live yet)
+### Trade chests (shops)
 
-A chest anyone can craft and turn into a shop with villager-style trades. The
-plugin logs trades and offer snapshots to `plugins/CoinCommands/market/events.jsonl`
-so supply and demand can be studied. This is **not enabled on the live server**;
-it will only go live if players agree.
+Craft any chest or barrel + any sign into a Shop, place it, and type `/shop` to set
+up to 12 villager-style offers ("pay this, get that"). Others trade with it like
+with a villager; goods come out of the chest and the payment goes in. Money is just
+an item, so selling, buying and barter all work the same way. Trades and offer
+snapshots are logged to `plugins/CoinCommands/market/events.jsonl` (live since
+10 Dec 2026, after players agreed).
 
 ## Running it
 
