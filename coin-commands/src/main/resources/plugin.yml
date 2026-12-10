@@ -1,5 +1,5 @@
 name: CoinCommands
-version: 1.1.1
+version: 1.1.2
 main: eco.coin.CoinCommands
 api-version: '26.3'
 description: Short commands, password gate and trade chests for the coin-economy datapack.

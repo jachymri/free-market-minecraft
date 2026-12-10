@@ -17,7 +17,6 @@ final class Shop {
 
     final String id;
     final UUID owner;
-    String ownerName;
     final String world;
     int x, y, z; // main block (moves to the other half if the main half of a double chest is broken)
     final List<Offer> offers = new ArrayList<>();
@@ -26,10 +25,9 @@ final class Shop {
     /** Block key of the second half when this is a double chest, else null. */
     String partner;
 
-    Shop(String id, UUID owner, String ownerName, String world, int x, int y, int z) {
+    Shop(String id, UUID owner, String world, int x, int y, int z) {
         this.id = id;
         this.owner = owner;
-        this.ownerName = ownerName;
         this.world = world;
         this.x = x;
         this.y = y;

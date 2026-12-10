@@ -20,7 +20,6 @@ import org.bukkit.block.DoubleChest;
 import org.bukkit.block.TileState;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -35,10 +34,8 @@ import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -81,7 +78,7 @@ final class TradeChests implements Listener {
     private static final int MAX_OFFERS = 12, SIM_CAP = 256;
 
     private final JavaPlugin plugin;
-    private final NamespacedKey placerKey, oldLabelKey, shopItemKey, shopBlockKey, recipeKey;
+    private final NamespacedKey shopItemKey, shopBlockKey, recipeKey;
     private final Path shopsFile, logFile;
     private final Map<String, Shop> shops = new LinkedHashMap<>(); // by id
     private final Map<String, Shop> index = new HashMap<>();        // block key (both halves) -> shop
@@ -94,8 +91,6 @@ final class TradeChests implements Listener {
 
     TradeChests(JavaPlugin plugin) {
         this.plugin = plugin;
-        this.placerKey = new NamespacedKey(plugin, "placer");
-        this.oldLabelKey = new NamespacedKey(plugin, "shop_display");
         this.shopItemKey = new NamespacedKey(plugin, "shop_item");
         this.shopBlockKey = new NamespacedKey(plugin, "shop_block");
         this.recipeKey = new NamespacedKey(plugin, "shop");
@@ -134,8 +129,7 @@ final class TradeChests implements Listener {
         for (String id : s.getKeys(false)) {
             ConfigurationSection c = s.getConfigurationSection(id);
             try {
-                Shop sh = new Shop(id, UUID.fromString(c.getString("owner")), c.getString("owner-name"),
-                        c.getString("world"), c.getInt("x"), c.getInt("y"), c.getInt("z"));
+                Shop sh = new Shop(id, UUID.fromString(c.getString("owner")), c.getString("world"), c.getInt("x"), c.getInt("y"), c.getInt("z"));
                 sh.particle = c.getString("particle");
                 for (Map<?, ?> o : c.getMapList("offers"))
                     sh.offers.add(new Shop.Offer(dec((String) o.get("pay1")), dec((String) o.get("pay2")), dec((String) o.get("get"))));
@@ -154,7 +148,6 @@ final class TradeChests implements Listener {
         for (Shop sh : shops.values()) {
             String p = "shops." + sh.id + ".";
             y.set(p + "owner", sh.owner.toString());
-            y.set(p + "owner-name", sh.ownerName);
             y.set(p + "world", sh.world);
             y.set(p + "x", sh.x);
             y.set(p + "y", sh.y);
@@ -235,7 +228,9 @@ final class TradeChests implements Listener {
         }
     }
 
-    /** Periodic snapshot of every chest's offers and how many trades each can still do. */
+    private final Map<String, String> lastSnapshot = new HashMap<>(); // shop id -> last logged fields
+
+    /** Periodic snapshot of every chest's offers and how many trades each can still do; unchanged ones are skipped. */
     private void snapshot() {
         for (Shop s : new ArrayList<>(shops.values())) {
             if (s.offers.isEmpty()) continue;
@@ -251,7 +246,9 @@ final class TradeChests implements Listener {
                 String avail = inv == null ? "null" : String.valueOf(available(inv, o));
                 b.append(i == 0 ? "" : ",").append(offer, 0, offer.length() - 1).append(",\"available\":").append(avail).append('}');
             }
-            log("snapshot", shopJson(s) + ",\"offers\":" + b.append(']'));
+            String fields = shopJson(s) + ",\"offers\":" + b.append(']');
+            if (fields.equals(lastSnapshot.put(s.id, fields))) continue;
+            log("snapshot", fields);
         }
     }
 
@@ -875,7 +872,7 @@ final class TradeChests implements Listener {
             }
             if (!shopItem || at(b) != null) return;
             Block other = partnerOf(b);
-            Shop s = new Shop("t" + nextId++, who, pl.getName(), b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
+            Shop s = new Shop("t" + nextId++, who, b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
             if (other != null && at(other) == null) s.partner = Shop.key(other.getLocation());
             register(s);
             log("created", shopJson(s));
@@ -962,25 +959,6 @@ final class TradeChests implements Listener {
             b.getWorld().dropItemNaturally(at, shop);
             b.setType(Material.AIR);
         }
-    }
-
-    @EventHandler
-    public void onJoin(PlayerJoinEvent e) {
-        Player p = e.getPlayer();
-        boolean changed = false;
-        for (Shop s : shops.values())
-            if (s.owner.equals(p.getUniqueId()) && !s.ownerName.equals(p.getName())) {
-                s.ownerName = p.getName();
-                changed = true;
-            }
-        if (changed) save();
-    }
-
-    /** Floating labels from the earlier vending-machine version are no longer used. */
-    @EventHandler
-    public void onEntitiesLoad(EntitiesLoadEvent e) {
-        for (Entity en : e.getEntities())
-            if (en.getPersistentDataContainer().has(oldLabelKey, PersistentDataType.STRING)) en.remove();
     }
 
     // ------------------------------------------------------------------ command

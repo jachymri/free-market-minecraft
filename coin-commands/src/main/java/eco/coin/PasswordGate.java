@@ -42,7 +42,10 @@ public final class PasswordGate implements Listener {
     private final Path verifiedFile;
     private final Set<UUID> verified = ConcurrentHashMap.newKeySet();
     private final Set<UUID> locked = ConcurrentHashMap.newKeySet();
+    // Kept across quits, so reconnecting doesn't reset the 3 tries.
     private final Map<UUID, Integer> fails = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> blockedUntil = new ConcurrentHashMap<>();
+    static final long BLOCK_MILLIS = 10 * 60 * 1000L;
     private final String password;
     private final int timeoutSeconds;
 
@@ -86,10 +89,17 @@ public final class PasswordGate implements Listener {
         }, timeoutSeconds * 20L);
     }
 
+    /** After 3 wrong passwords the account can't join for 10 minutes. */
+    @EventHandler
+    public void onPreLogin(AsyncPlayerPreLoginEvent e) {
+        long left = blockedUntil.getOrDefault(e.getUniqueId(), 0L) - System.currentTimeMillis();
+        if (left > 0) e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, Component.text(
+                "Too many wrong passwords. Try again in " + (left / 60000 + 1) + " min.", ERR));
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         locked.remove(e.getPlayer().getUniqueId());
-        fails.remove(e.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -113,7 +123,11 @@ public final class PasswordGate implements Listener {
                 q.sendMessage(Component.text("Correct! Welcome to Liberty Loft. Type /money for help.", GOLD));
             } else {
                 int n = fails.merge(id, 1, Integer::sum);
-                if (n >= 3) q.kick(Component.text("Wrong server password.", ERR));
+                if (n >= 3) {
+                    fails.remove(id);
+                    blockedUntil.put(id, System.currentTimeMillis() + BLOCK_MILLIS);
+                    q.kick(Component.text("Wrong server password. Try again in 10 min.", ERR));
+                }
                 else q.sendMessage(Component.text("Wrong password (" + n + "/3).", ERR));
             }
         });

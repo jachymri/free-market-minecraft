@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>eco.coin</groupId>
   <artifactId>coin-commands</artifactId>
-  <version>1.1.1</version>
+  <version>1.1.2</version>
   <packaging>jar</packaging>
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
@@ -20,6 +20,17 @@
       <version>26.3.build.263-stable</version>
       <scope>provided</scope>
     </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>5.11.4</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
-  <build><finalName>coin-commands</finalName></build>
+  <build>
+    <finalName>coin-commands</finalName>
+    <plugins>
+      <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version></plugin>
+    </plugins>
+  </build>
 </project>
