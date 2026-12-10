@@ -59,13 +59,3 @@ Copy `coin-commands/target/coin-commands-*.jar`, `farm-stats/target/farm-stats.j
 server's `plugins/` folder. The datapack is mounted from `coin-economy/` via
 `DATAPACKS`. Secrets (RCON password, playit key, server password) are not in this
 repo; set them in `.env` / the plugin config.
-
-## Changes
-
-Honest disclaimer: this repo can't prove anything. I run the server, so in theory
-I could be secretly running a diamond printer for myself. I'm not, but you'll have
-to take my word for it (or a friend's who checks).
-
-I'll do my best to put changes here, say them in Discord, and ask before touching
-the rules, the economy or what gets recorded. If something looks off, roast me in
-Discord.
