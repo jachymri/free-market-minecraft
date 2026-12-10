@@ -60,6 +60,10 @@ repo; set them in `.env` / the plugin config.
 
 ## Changes
 
-Server changes are made here first and announced in Discord. Anything that changes
-the rules, the economy, or what is recorded about players is asked about before it
-goes live.
+Honest disclaimer: this repo can't prove anything. I run the server, so in theory
+I could be secretly running a diamond printer for myself. I'm not, but you'll have
+to take my word for it (or a friend's who checks).
+
+I'll do my best to put changes here, say them in Discord, and ask before touching
+the rules, the economy or what gets recorded. If something looks off, roast me in
+Discord.
