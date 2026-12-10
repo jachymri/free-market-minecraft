@@ -1,8 +1,8 @@
-# Liberty Loft Minecraft server
+# Free-market Minecraft server
 
-Everything that makes the Liberty Loft server different from plain Paper: the
-coin economy, the plugin, and the server config. Published so every player can
-see exactly what runs on the server and what it does.
+A package for running a Minecraft server with a player-driven economy. It gives
+players the basics of a market and stays out of the way: what gets made,
+traded and valued is up to them. Markets emerge on their own, anarcho-capitalist style.
 
 ## What's here
 
