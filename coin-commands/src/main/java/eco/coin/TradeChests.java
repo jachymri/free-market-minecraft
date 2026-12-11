@@ -112,6 +112,7 @@ final class TradeChests implements Listener {
         Bukkit.getScheduler().runTaskTimer(plugin, this::snapshot, every, every);
         ShopParticles fx = new ShopParticles();
         Bukkit.getScheduler().runTaskTimer(plugin, () -> fx.tick(shops.values()), 40L, ShopParticles.TICKS);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::holograms, 40L, 20L);
     }
 
     // ------------------------------------------------------------------ storage
@@ -135,6 +136,7 @@ final class TradeChests implements Listener {
             try {
                 Shop sh = new Shop(id, UUID.fromString(c.getString("owner")), c.getString("world"), c.getInt("x"), c.getInt("y"), c.getInt("z"));
                 sh.particle = c.getString("particle");
+                sh.holo = c.getBoolean("hologram", true);
                 for (Map<?, ?> o : c.getMapList("offers"))
                     sh.offers.add(new Shop.Offer(dec((String) o.get("pay1")), dec((String) o.get("pay2")), dec((String) o.get("get"))));
                 sh.partner = c.getString("partner");
@@ -157,6 +159,7 @@ final class TradeChests implements Listener {
             y.set(p + "y", sh.y);
             y.set(p + "z", sh.z);
             y.set(p + "particle", sh.particle);
+            if (!sh.holo) y.set(p + "hologram", false);
             y.set(p + "partner", sh.partner);
             List<Map<String, Object>> offers = new ArrayList<>();
             for (Shop.Offer o : sh.offers) {
@@ -336,6 +339,47 @@ final class TradeChests implements Listener {
         return n;
     }
 
+    // ------------------------------------------------------------------ floating item above each shop
+
+    private final Map<String, org.bukkit.entity.ItemDisplay> holos = new HashMap<>(); // shop id -> display
+    private int holoTick;
+
+    /** Every second: a spinning, bobbing copy of what the shop sells floats above it, cycling through in-stock offers every 3 s. */
+    private void holograms() {
+        holoTick++;
+        holos.entrySet().removeIf(en -> {
+            Shop s = shops.get(en.getKey());
+            boolean keep = s != null && en.getValue().isValid() && holo(s, en.getValue());
+            if (!keep) en.getValue().remove();
+            return !keep;
+        });
+        for (Shop s : shops.values()) if (!holos.containsKey(s.id)) holo(s, null);
+    }
+
+    /** Update (or spawn, when d is null) the shop's display; false when it should not show. */
+    private boolean holo(Shop s, org.bukkit.entity.ItemDisplay d) {
+        if (!s.holo || s.offers.isEmpty() || !s.loaded()) return false;
+        Inventory inv = inv(s);
+        if (inv == null) return false;
+        List<ItemStack> sells = new ArrayList<>();
+        for (Shop.Offer o : s.offers) if (count(inv, o.get()) >= o.get().getAmount()) sells.add(o.get().asOne());
+        Location at = s.center().add(0, 1.35, 0);
+        if (sells.isEmpty() || at.getNearbyPlayers(32).isEmpty()) return false;
+        if (d == null) {
+            // Not saved with the world: it vanishes on chunk unload or a crash and is re-made here.
+            d = at.getWorld().spawn(at, org.bukkit.entity.ItemDisplay.class, e -> e.setPersistent(false));
+            holos.put(s.id, d);
+        }
+        d.setItemStack(sells.get(holoTick / 3 % sells.size()));
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(20); // client spins it smoothly between the 90° steps
+        // Up one second, down the next: with the 20-tick interpolation it bobs smoothly.
+        d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0, holoTick % 2 * 0.15f, 0),
+                new org.joml.AxisAngle4f((float) (holoTick % 4 * Math.PI / 2), 0, 1, 0),
+                new org.joml.Vector3f(0.5f), new org.joml.AxisAngle4f()));
+        return true;
+    }
+
     // ------------------------------------------------------------------ customer trade screen
 
     private void openTrade(Player p, Shop s) {
@@ -473,6 +517,7 @@ final class TradeChests implements Listener {
         final Shop shop;
         Inventory inv;
         String particle;
+        boolean holo;
 
         Setup(Shop shop) {
             this.shop = shop;
@@ -484,7 +529,12 @@ final class TradeChests implements Listener {
         }
     }
 
-    private static final int HELP = 4, PARTICLE = 22;
+    private static final int HELP = 4, PARTICLE = 22, HOLO = 31;
+
+    private static ItemStack holoIcon(boolean on) {
+        return icon(on ? Material.ITEM_FRAME : Material.BARRIER, Component.text("✦ Floating item: " + (on ? "on" : "off"), GOLD),
+                List.of(Component.text("Click to turn " + (on ? "off" : "on"), GRAY)));
+    }
 
     private static int base(int offer) {
         return (offer % 6) * 9 + (offer < 6 ? 0 : 5);
@@ -507,6 +557,7 @@ final class TradeChests implements Listener {
     private void openSetup(Player p, Shop s) {
         Setup st = new Setup(s);
         st.particle = s.particle;
+        st.holo = s.holo;
         st.inv = Bukkit.createInventory(st, 54, Component.text("Shop settings"));
         ItemStack arrow = icon(Material.GRAY_STAINED_GLASS_PANE, Component.text("→", GOLD), List.of());
         ItemStack wall = icon(Material.BLACK_STAINED_GLASS_PANE, Component.text(" "), List.of());
@@ -522,6 +573,7 @@ final class TradeChests implements Listener {
                 Component.text("Empty hand clears a slot", GRAY),
                 Component.text("Close to save · payments go into the chest", GRAY))));
         st.inv.setItem(PARTICLE, ShopParticles.icon(s.particle));
+        st.inv.setItem(HOLO, holoIcon(s.holo));
         for (int i = 0; i < s.offers.size() && i < MAX_OFFERS; i++) {
             Shop.Offer o = s.offers.get(i);
             int b = base(i);
@@ -541,6 +593,11 @@ final class TradeChests implements Listener {
         if (top || a == InventoryAction.MOVE_TO_OTHER_INVENTORY || a == InventoryAction.COLLECT_TO_CURSOR) e.setCancelled(true);
         if (!top || !(e.getWhoClicked() instanceof Player p)) return;
         int raw = e.getRawSlot();
+        if (raw == HOLO) {
+            st.holo = !st.holo;
+            st.inv.setItem(HOLO, holoIcon(st.holo));
+            return;
+        }
         if (raw == PARTICLE) {
             ItemStack cur = e.getCursor();
             String pick = cur == null || cur.getType().isAir() ? "NONE" : cur.getType().name() + ":" + cur.getAmount();
@@ -589,6 +646,7 @@ final class TradeChests implements Listener {
         s.offers.clear();
         s.offers.addAll(offers);
         s.particle = st.particle;
+        s.holo = st.holo;
         save();
         StringBuilder b = new StringBuilder("[");
         for (int i = 0; i < offers.size(); i++) b.append(i == 0 ? "" : ",").append(offerJson(offers.get(i)));

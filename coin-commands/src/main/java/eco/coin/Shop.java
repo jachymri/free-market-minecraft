@@ -22,6 +22,8 @@ final class Shop {
     final List<Offer> offers = new ArrayList<>();
     /** Material the owner picked for the particle effect; null = default gold sparkle, "NONE" = off. */
     String particle;
+    /** Owner can turn off the floating item above the shop. */
+    boolean holo = true;
     /** Block key of the second half when this is a double chest, else null. */
     String partner;
 
@@ -49,6 +51,16 @@ final class Shop {
     Block block() {
         World w = Bukkit.getWorld(world);
         return w == null ? null : w.getBlockAt(x, y, z);
+    }
+
+    /** Centre of the chest's bottom face; the middle of both halves for a double chest. */
+    Location center() {
+        Location c = block().getLocation().add(0.5, 0, 0.5);
+        if (partner != null) {
+            String[] k = partner.split(":");
+            c.add((Integer.parseInt(k[1]) - x) / 2.0, 0, (Integer.parseInt(k[3]) - z) / 2.0);
+        }
+        return c;
     }
 
     boolean loaded() {

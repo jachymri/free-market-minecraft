@@ -376,7 +376,11 @@ async function openShop (b) {
   return open
 }
 
+const holo = async () => /passed/i.test(await cmd(`execute if entity @e[type=item_display,x=${SHOP.x + 0.5},y=${SHOP.y + 1.35},z=${SHOP.z + 0.5},distance=..0.5]`))
+
 await section('buy with money', async () => {
+  await sleep(1200) // the floating item updates once a second
+  check(await holo(), 'a stocked shop shows a floating item above it')
   await moveTo(bob, 2, -60, 0)
   await cmd('clear bob')
   await send(bob, '/withdraw 3C'); await tick()
@@ -524,6 +528,8 @@ await section('breaking the shop', async () => {
   await sleep(500)
   const shops = readFileSync('/mcdata/plugins/CoinCommands/market/trade-chests.yml', 'utf8')
   check(!/t1:/.test(shops), 'broken shop is removed from trade-chests.yml', shops.slice(0, 200))
+  await sleep(1200)
+  check(!await holo(), 'the floating item goes away with the shop')
 })
 
 await section('market log', async () => {

@@ -5,7 +5,6 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.block.Block;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Collection;
@@ -106,14 +105,12 @@ final class ShopParticles {
             int n = (int) carry;
             particleCarry.put(s.id, carry - n);
             if (n == 0) continue;
-            Block b = s.block();
             // Particles hug the sides of the chest (a ring just outside it), not the top.
-            Location c = b.getLocation().add(0.5, 0, 0.5);
+            Location c = s.center();
             double hx = 0.55, hz = 0.55;
             if (s.partner != null) { // double chest: ring around both halves
                 String[] k = s.partner.split(":");
                 int px = Integer.parseInt(k[1]), pz = Integer.parseInt(k[3]);
-                c.add((px - s.x) / 2.0, 0, (pz - s.z) / 2.0);
                 if (px != s.x) hx = 1.05;
                 if (pz != s.z) hz = 1.05;
             }
@@ -131,9 +128,9 @@ final class ShopParticles {
                 }
                 Location at = c.clone().add(x, 0.1 + rnd.nextDouble() * 0.8, z);
                 if (rnd.nextDouble() < ACCENT_SHARE)
-                    b.getWorld().spawnParticle(fx.accent(), at, 1, 0, 0, 0, 0.005);
+                    c.getWorld().spawnParticle(fx.accent(), at, 1, 0, 0, 0, 0.005);
                 else
-                    b.getWorld().spawnParticle(org.bukkit.Particle.DUST, at, 1, 0, 0, 0, 0, dust);
+                    c.getWorld().spawnParticle(org.bukkit.Particle.DUST, at, 1, 0, 0, 0, 0, dust);
             }
         }
     }
