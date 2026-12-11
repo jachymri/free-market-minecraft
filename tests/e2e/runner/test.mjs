@@ -343,6 +343,8 @@ await section('set offers and stock the shop', async () => {
   await cmd('give alice minecraft:dirt 32')           // 32 dirt: payment template for offer 2
   await cmd('give alice minecraft:iron_sword 1')      // new sword: payment template for offer 3
   await cmd('give alice minecraft:emerald 1')         // 1 emerald: goods template for offer 3
+  await cmd('give alice minecraft:enchanted_book[minecraft:stored_enchantments={"minecraft:sharpness":5}] 1') // offer 4 goods
+  await cmd('give alice minecraft:shulker_box[minecraft:container=[{slot:0,item:{id:"minecraft:diamond",count:64}},{slot:1,item:{id:"minecraft:diamond",count:6}}]] 1') // offer 5 goods
   await sleep(400)
   await lookAt(alice, SHOP)
   const open = waitWindow(alice)
@@ -354,9 +356,13 @@ await section('set offers and stock the shop', async () => {
   await ghost(alice, w, isCrown, 12)                   // ... get 1 crown
   await ghost(alice, w, s => s.name === 'iron_sword', 18) // offer 3: pay a new iron sword ...
   await ghost(alice, w, s => s.name === 'emerald', 21)    // ... get 1 emerald
+  await ghost(alice, w, isCrown, 27)                       // offer 4: pay 1 crown, get the book (never stocked)
+  await ghost(alice, w, s => s.name === 'enchanted_book', 30)
+  await ghost(alice, w, isCrown, 36)                       // offer 5: pay 1 crown, get the shulker box (never stocked)
+  await ghost(alice, w, s => s.name === 'shulker_box', 39)
   eq(await count('alice', 'minecraft:diamond'), 16, 'setting offers does not take the owner\'s items')
   await closeWin(alice)
-  check(await said(alice, /3 offers saved/), 'three offers saved')
+  check(await said(alice, /5 offers saved/), 'five offers saved')
 
   // Owner right-click opens the chest itself, not the trade screen. Stock it over RCON.
   const own = await openShop(alice)
@@ -541,6 +547,9 @@ await section('market log', async () => {
   eq(lines.at(-1).event, 'removed', 'shop removal is logged')
   const snaps = lines.filter(l => l.event === 'snapshot').map(l => JSON.stringify({ ...l, ts: 0 }))
   check(snaps.every((x, i) => i === 0 || x !== snaps[i - 1]), 'no two snapshots in a row are identical')
+  const offered = JSON.stringify(lines.filter(l => l.event === 'offers').at(-1))
+  check(/"details":\["Sharpness V"\]/.test(offered), 'log names the enchantments on a book', offered)
+  check(/"details":\["70× Diamond"\]/.test(offered), 'log lists what a shulker box holds', offered)
   const shopsYml = readFileSync('/mcdata/plugins/CoinCommands/market/trade-chests.yml', 'utf8')
   check(!/owner-name/.test(shopsYml), 'trade-chests.yml stores no owner names')
 })

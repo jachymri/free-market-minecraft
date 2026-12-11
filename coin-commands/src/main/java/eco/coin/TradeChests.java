@@ -208,8 +208,33 @@ final class TradeChests implements Listener {
         return base + "~" + Integer.toHexString(Arrays.hashCode(one.serializeAsBytes()));
     }
 
+    /** What the name doesn't say: enchantments (also on books), wear, and what a shulker box or bundle holds. */
+    static List<String> details(ItemStack i) {
+        List<String> d = new ArrayList<>();
+        Map<org.bukkit.enchantments.Enchantment, Integer> ench = new LinkedHashMap<>(i.getEnchantments());
+        if (i.getItemMeta() instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta m) ench.putAll(m.getStoredEnchants());
+        ench.forEach((e, lvl) -> d.add(PlainTextComponentSerializer.plainText().serialize(e.displayName(lvl))));
+        int max = i.getType().getMaxDurability();
+        if (max > 0 && i.getItemMeta() instanceof org.bukkit.inventory.meta.Damageable dm && dm.hasDamage())
+            d.add("durability " + (max - dm.getDamage()) + "/" + max);
+        List<ItemStack> inside = new ArrayList<>();
+        if (i.getItemMeta() instanceof org.bukkit.inventory.meta.BlockStateMeta bm && bm.hasBlockState() && bm.getBlockState() instanceof Container c)
+            inside.addAll(Arrays.asList(c.getInventory().getContents()));
+        if (i.getItemMeta() instanceof org.bukkit.inventory.meta.BundleMeta bu) inside.addAll(bu.getItems());
+        Map<String, Integer> sum = new LinkedHashMap<>();
+        for (ItemStack in : inside) {
+            if (in == null || in.getType().isAir()) continue;
+            List<String> sub = details(in);
+            sum.merge(itemName(in) + (sub.isEmpty() ? "" : " (" + String.join(", ", sub) + ")"), in.getAmount(), Integer::sum);
+        }
+        sum.forEach((name, n) -> d.add(n + "× " + name));
+        return d;
+    }
+
     private String itemJson(ItemStack i) {
         String s = "{\"item\":" + js(itemKey(i)) + ",\"name\":" + js(itemName(i)) + ",\"count\":" + i.getAmount();
+        List<String> d = details(i);
+        if (!d.isEmpty()) s += ",\"details\":[" + String.join(",", d.stream().map(TradeChests::js).toList()) + "]";
         int unit = moneyUnit(i);
         if (unit > 0) s += ",\"value_ll\":" + (unit * i.getAmount());
         return s + "}";
