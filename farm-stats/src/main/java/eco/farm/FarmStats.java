@@ -30,11 +30,17 @@ import java.util.regex.*;
  *   crafter  items made by crafters
  *   smelted  items taken out of furnaces, smokers and blast furnaces' smelting
  * Cost: one map increment per event, file written every 5 minutes off the main thread.
+ * Also server speed: per minute, ticks per second and average / worst tick time,
+ * the last 60 minutes in plugins/FarmStats/speed.json (rows: [unix s, tps, avg ms, max ms]).
  */
 public final class FarmStats extends JavaPlugin implements Listener {
     private static final List<String> CATS = List.of("hopper", "farmkill", "crafter", "smelted");
     private final Map<String, Map<String, AtomicLong>> totals = new ConcurrentHashMap<>();
     private Path file;
+    private final Deque<String> minutes = new ArrayDeque<>();
+    private int ticks;
+    private double msSum, msMax;
+    private long minuteStart = System.currentTimeMillis();
 
     @Override public void onEnable() {
         file = getDataFolder().toPath().resolve("totals.json");
@@ -77,6 +83,23 @@ public final class FarmStats extends JavaPlugin implements Listener {
         add("smelted", id(s), s.getAmount());
     }
 
+    @EventHandler
+    public void onTickEnd(com.destroystokyo.paper.event.server.ServerTickEndEvent e) {
+        ticks++;
+        msSum += e.getTickDuration();
+        msMax = Math.max(msMax, e.getTickDuration());
+        long now = System.currentTimeMillis();
+        if (now - minuteStart < 60_000) return;
+        minutes.addLast(String.format(Locale.ROOT, "[%d,%.2f,%.2f,%.1f]", now / 1000,
+                Math.min(20.0, ticks * 1000.0 / (now - minuteStart)), msSum / ticks, msMax));
+        if (minutes.size() > 60) minutes.removeFirst();
+        ticks = 0;
+        msSum = msMax = 0;
+        minuteStart = now;
+        String body = "{\"speed\":[" + String.join(",", minutes) + "]}\n";
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> write("speed.json", body));
+    }
+
     private synchronized void save() {
         StringBuilder b = new StringBuilder("{\"updated\":").append(System.currentTimeMillis() / 1000);
         for (String c : CATS) {
@@ -90,13 +113,18 @@ public final class FarmStats extends JavaPlugin implements Listener {
             b.append('}');
         }
         b.append("}\n");
+        write("totals.json", b.toString());
+    }
+
+    /** Atomic replace, so the dashboard never reads half a file. */
+    private void write(String name, String text) {
+        Path f = file.resolveSibling(name), tmp = file.resolveSibling(name + ".tmp");
         try {
-            Files.createDirectories(file.getParent());
-            Path tmp = file.resolveSibling("totals.json.tmp");
-            Files.writeString(tmp, b, StandardCharsets.UTF_8);
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            Files.createDirectories(f.getParent());
+            Files.writeString(tmp, text, StandardCharsets.UTF_8);
+            Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException ex) {
-            getLogger().warning("could not save totals: " + ex.getMessage());
+            getLogger().warning("could not save " + name + ": " + ex.getMessage());
         }
     }
 

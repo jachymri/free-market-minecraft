@@ -26,6 +26,8 @@ services:
       MOTD: "§6§lLiberty Loft Server§r\n§7Order from below, not from above."
       TZ: Europe/Prague
       DATAPACKS: /datapacks/coin-economy
+      # Lets players on newer game versions (e.g. 26.4) join this server.
+      MODRINTH_PROJECTS: viaversion
       ICON: /extras/logo.png
       OVERRIDE_ICON: "TRUE"
     volumes:
