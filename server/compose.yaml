@@ -6,8 +6,9 @@ services:
     init: true
     restart: unless-stopped
     mem_limit: 9g
+    memswap_limit: 9g   # same as mem_limit: never swap the game out (freezes)
     cpus: 3
-    cpu_shares: 4096
+    cpu_shares: 262144  # top CPU priority over other containers on this shared host
     oom_score_adj: -500
     tty: true
     stdin_open: true
