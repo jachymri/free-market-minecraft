@@ -1,3 +1,4 @@
+gamerule locator_bar false
 scoreboard objectives add coin.var dummy
 scoreboard objectives add coin.tmp dummy
 scoreboard objectives add coin.bank dummy {"text":"Bank","color":"#f2c94c","bold":true}

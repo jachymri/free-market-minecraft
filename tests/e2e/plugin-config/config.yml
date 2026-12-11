@@ -1,0 +1,5 @@
+server-password: "letmein"
+login-timeout-seconds: 60
+market:
+  allow-self-trade: false
+  snapshot-minutes: 1

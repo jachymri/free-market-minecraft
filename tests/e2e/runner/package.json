@@ -1,0 +1,10 @@
+{
+  "name": "coin-e2e-runner",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "mineflayer": "4.39.0",
+    "rcon-client": "4.2.5",
+    "vec3": "0.1.10"
+  }
+}

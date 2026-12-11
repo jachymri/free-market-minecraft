@@ -34,8 +34,8 @@ services:
       - ../coin-economy:/datapacks/coin-economy:ro
       - ./logo.png:/extras/logo.png:ro
     ports:
-      - "<tailscale-ip>:25565:25565"
-      - "127.0.0.1:25565:25565"
+      # Open to everyone. To keep it private, bind to one IP: "100.x.y.z:25565:25565"
+      - "25565:25565"
 
   # Public access via playit.gg tunnel (outbound only, no router change).
   # Starts only with: docker compose --profile public up -d

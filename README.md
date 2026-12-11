@@ -55,7 +55,20 @@ cd farm-stats && mvn package               # build the farm counter
 cd server && docker compose up -d           # itzg/minecraft-server, Paper 26.3
 ```
 
-Copy `coin-commands/target/coin-commands-*.jar`, `farm-stats/target/farm-stats.jar` and the FreedomChat jar into the
+Copy `coin-commands/target/coin-commands.jar`, `farm-stats/target/farm-stats.jar` and the FreedomChat jar into the
 server's `plugins/` folder. The datapack is mounted from `coin-economy/` via
 `DATAPACKS`. Secrets (RCON password, playit key, server password) are not in this
 repo; set them in `.env` / the plugin config.
+
+## Tests
+
+```sh
+tests/e2e/run.sh
+```
+
+Starts a throwaway Paper server in Docker and lets bot players use the economy and
+trade chests for real: starting money, withdraw/deposit/exchange/pay, raw `/trigger`
+abuse, fake coins, crafting and setting up a shop, buying, selling, refused trades
+(wrong payment, stock taken mid-trade, own shop), shift-click limits, the one
+customer lock, the password gate and the market log. Takes about 6 minutes and
+deletes the server afterwards. Needs only Docker.

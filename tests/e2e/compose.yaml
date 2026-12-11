@@ -1,0 +1,59 @@
+# Throwaway Paper server + bot players that test the money and trade chests end to end.
+# Run with ./run.sh (it builds the plugin, runs the tests and deletes everything again).
+name: coin-e2e
+
+services:
+  build:
+    image: maven:3.10-eclipse-temurin-25
+    volumes:
+      - ../../coin-commands:/src:ro
+      - ./plugin-config:/config:ro
+      - coin-e2e-m2:/root/.m2
+      - plugins:/out
+    command: >
+      sh -ec "rm -rf /out/* /build && cp -r /src /build && cd /build && mvn -q -B package &&
+      cp target/coin-commands.jar /out/ && mkdir -p /out/CoinCommands && cp /config/config.yml /out/CoinCommands/"
+
+  mc:
+    image: itzg/minecraft-server:2026.11.1-java25
+    depends_on:
+      build: { condition: service_completed_successfully }
+    environment:
+      EULA: "TRUE"
+      TYPE: PAPER
+      VERSION: "26.3"
+      MEMORY: 2G
+      ONLINE_MODE: "FALSE"
+      LEVEL_TYPE: minecraft:flat
+      GENERATE_STRUCTURES: "FALSE"
+      DIFFICULTY: peaceful
+      SPAWN_PROTECTION: "0"
+      VIEW_DISTANCE: "4"
+      SIMULATION_DISTANCE: "4"
+      ENABLE_RCON: "TRUE"
+      RCON_PASSWORD: e2e
+      DATAPACKS: /datapacks/coin-economy
+      # Lets the bots (they speak 1.21.11) join this 26.3 server.
+      MODRINTH_PROJECTS: |
+        viaversion
+        viabackwards
+    volumes:
+      - ../../coin-economy:/datapacks/coin-economy:ro
+      - plugins:/plugins:ro
+      - mcdata:/data
+
+  runner:
+    build: ./runner
+    depends_on:
+      mc: { condition: service_healthy }
+    environment:
+      MC_HOST: mc
+      RCON_PASSWORD: e2e
+    volumes:
+      - mcdata:/mcdata:ro
+
+volumes:
+  plugins:
+  mcdata:
+  coin-e2e-m2:
+    external: true
