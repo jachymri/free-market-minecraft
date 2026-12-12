@@ -2,6 +2,7 @@ package eco.farm;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -25,7 +26,7 @@ import java.util.regex.*;
 /**
  * Server-wide farm output counters. Nothing about players is recorded:
  * only running totals per item / mob type, saved to plugins/FarmStats/totals.json.
- *   hopper   items picked up off the ground by hoppers and hopper minecarts
+ *   hopper   items picked up off the ground by hoppers and hopper minecarts (only what they really took)
  *   farmkill mobs that died without a player killing them (fall, lava, suffocation...)
  *   crafter  items made by crafters
  *   smelted  items taken out of furnaces, smokers and blast furnaces' smelting
@@ -57,10 +58,23 @@ public final class FarmStats extends JavaPlugin implements Listener {
     }
     private static String id(ItemStack s) { return s.getType().getKey().getKey(); }
 
+    // The event fires before the hopper takes anything and names the whole stack, again on every
+    // attempt while a full hopper leaves the rest on the ground. So count what actually left the
+    // ground: the stack size before the first attempt this tick minus what is still lying there next tick.
+    // shortcut: a stack that merges into another one in the same tick counts as picked up; rare on hoppers.
+    private record Pickup(String id, int before) {}
+    private final Map<Item, Pickup> pickups = new HashMap<>();
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHopper(InventoryPickupItemEvent e) {
-        ItemStack s = e.getItem().getItemStack();
-        add("hopper", id(s), s.getAmount());
+        if (pickups.isEmpty()) Bukkit.getScheduler().runTask(this, this::countPickups);
+        ItemStack s = e.getItem().getItemStack(); // read now: a fully taken stack turns into air
+        pickups.putIfAbsent(e.getItem(), new Pickup(id(s), s.getAmount()));
+    }
+
+    private void countPickups() {
+        pickups.forEach((item, p) -> add("hopper", p.id(), p.before() - (item.isValid() ? item.getItemStack().getAmount() : 0)));
+        pickups.clear();
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -133,9 +147,9 @@ public final class FarmStats extends JavaPlugin implements Listener {
         try {
             String s = Files.readString(file);
             for (String c : CATS) {
-                Matcher block = Pattern.compile("\"" + c + "\":\\{([^}]*)\\}").matcher(s);
+                Matcher block = Pattern.compile("\"" + c + "\"\\s*:\\s*\\{([^}]*)\\}").matcher(s);
                 if (!block.find()) continue;
-                Matcher kv = Pattern.compile("\"([a-z0-9_./-]+)\":(\\d+)").matcher(block.group(1));
+                Matcher kv = Pattern.compile("\"([a-z0-9_./-]+)\"\\s*:\\s*(\\d+)").matcher(block.group(1));
                 while (kv.find()) add(c, kv.group(1), Long.parseLong(kv.group(2)));
             }
         } catch (IOException | RuntimeException ex) {
